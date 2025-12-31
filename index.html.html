@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>System Override</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    font-family: Consolas, monospace;
+    background: #08141f;
+    overflow: hidden;
+    cursor: none; /* real cursor hidden */
+}
+
+/* START SCREEN */
+#startScreen {
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0b1e2d, #020617);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    z-index: 10;
+    color: #cce7ff;
+}
+
+#startScreen h1 {
+    font-size: 46px;
+    letter-spacing: 2px;
+}
+
+#startButton {
+    margin-top: 30px;
+    padding: 16px 40px;
+    font-size: 22px;
+    border: none;
+    border-radius: 10px;
+    background: #7FDBFF;
+    color: #0b1e2d;
+    cursor: pointer;
+}
+
+/* MATRIX */
+canvas {
+    position: fixed;
+    inset: 0;
+    display: none;
+}
+
+/* TERMINAL */
+#terminal {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    max-width: 45%;
+    color: #00ff00;
+    font-size: 15px;
+    display: none;
+    z-index: 3;
+}
+
+.alert {
+    color: red;
+    font-weight: bold;
+    animation: blink 0.4s infinite;
+}
+@keyframes blink {50% {opacity:0;}}
+
+/* FAKE REAL CURSOR (ARROW) */
+#fakeCursor {
+    position: fixed;
+    width: 22px;
+    height: 32px;
+    background: url("data:image/svg+xml;utf8,\
+<svg xmlns='http://www.w3.org/2000/svg' width='22' height='32'>\
+<polygon points='0,0 22,16 14,18 18,32 12,32 9,20 0,0' fill='white' stroke='black' stroke-width='1'/>\
+</svg>");
+    background-size: contain;
+    background-repeat: no-repeat;
+    pointer-events: none;
+    z-index: 9999;
+    display: none;
+}
+
+/* NEW YEAR */
+#newYear {
+    position: fixed;
+    inset: 0;
+    display: none;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    color: white;
+    z-index: 6;
+}
+
+#newYear h1 {
+    font-size: 64px;
+}
+
+#countdown {
+    font-size: 28px;
+    opacity: 0.85;
+}
+</style>
+</head>
+
+<body>
+
+<div id="startScreen">
+    <h1>SYSTEM READY</h1>
+    <button id="startButton">START NEW YEAR PARTY</button>
+</div>
+
+<canvas id="matrix"></canvas>
+<canvas id="fireworks"></canvas>
+
+<div id="terminal"></div>
+<div id="fakeCursor"></div>
+
+<div id="newYear">
+    <h1>🎆 HAPPY NEW YEAR 🎆</h1>
+    <div id="countdown"></div>
+</div>
+
+<script>
+/* FULLSCREEN */
+function goFull(){
+    document.documentElement.requestFullscreen?.();
+}
+
+/* CANVAS SETUP */
+const matrix = document.getElementById("matrix");
+const fireworks = document.getElementById("fireworks");
+const mctx = matrix.getContext("2d");
+const fctx = fireworks.getContext("2d");
+
+function resize(){
+    matrix.width = innerWidth;
+    matrix.height = innerHeight;
+    fireworks.width = innerWidth;
+    fireworks.height = innerHeight;
+}
+window.onresize = resize;
+resize();
+
+/* MATRIX */
+let drops=[];
+function startMatrix(){
+    matrix.style.display="block";
+    drops = Array(Math.floor(matrix.width/16)).fill(1);
+    function draw(){
+        mctx.fillStyle="rgba(0,0,0,0.07)";
+        mctx.fillRect(0,0,matrix.width,matrix.height);
+        mctx.fillStyle="#00ff00";
+        mctx.font="16px monospace";
+        drops.forEach((y,i)=>{
+            mctx.fillText(Math.random()>0.5?"0":"1",i*16,y*16);
+            if(y*16>matrix.height && Math.random()>0.98) drops[i]=0;
+            drops[i]++;
+        });
+        requestAnimationFrame(draw);
+    }
+    draw();
+}
+
+/* TERMINAL */
+const terminal=document.getElementById("terminal");
+const lines=[
+    ">>> CONNECTING...",
+    ">>> ACCESS GRANTED",
+    ">>> USER INPUT OVERRIDDEN",
+    "!!! SYSTEM BREACH DETECTED !!!",
+    "ESCAPE ROUTES: BLOCKED",
+    ">>> FINAL SEQUENCE STARTED"
+];
+let li=0;
+function startTerminal(){
+    terminal.style.display="block";
+    const t=setInterval(()=>{
+        if(li>=lines.length){
+            clearInterval(t);
+            setTimeout(showNewYear,1200);
+            return;
+        }
+        const d=document.createElement("div");
+        d.innerHTML=lines[li].includes("!!!")
+            ? `<span class="alert">${lines[li]}</span>`
+            : lines[li];
+        terminal.appendChild(d);
+        li++;
+    },650);
+}
+
+/* FAKE CURSOR (REAL ARROW) */
+const fakeCursor=document.getElementById("fakeCursor");
+let cx=innerWidth/2, cy=innerHeight/2;
+let tx=cx, ty=cy;
+
+function startFakeCursor(){
+    fakeCursor.style.display="block";
+
+    setInterval(()=>{
+        tx=Math.random()*innerWidth;
+        ty=Math.random()*innerHeight;
+    },700);
+
+    function move(){
+        cx+=(tx-cx)*0.06;
+        cy+=(ty-cy)*0.06;
+        fakeCursor.style.left=cx+"px";
+        fakeCursor.style.top=cy+"px";
+        requestAnimationFrame(move);
+    }
+    move();
+}
+
+/* FIREWORKS (BOTTOM → TOP → EXPLODE) */
+let particles=[];
+function launchFirework(){
+    const x=Math.random()*fireworks.width;
+    const y=fireworks.height;
+    const color=`hsl(${Math.random()*360},100%,60%)`;
+    for(let i=0;i<70;i++){
+        particles.push({
+            x,y,
+            vx:(Math.random()-0.5)*6,
+            vy:(Math.random()-1.6)*7,
+            life:70,
+            color
+        });
+    }
+}
+function drawFireworks(){
+    fctx.fillStyle="rgba(0,0,0,0.25)";
+    fctx.fillRect(0,0,fireworks.width,fireworks.height);
+    particles.forEach((p,i)=>{
+        fctx.fillStyle=p.color;
+        fctx.fillRect(p.x,p.y,3,3);
+        p.x+=p.vx;
+        p.y+=p.vy;
+        p.vy+=0.05;
+        p.life--;
+        if(p.life<=0) particles.splice(i,1);
+    });
+    requestAnimationFrame(drawFireworks);
+}
+
+/* COUNTDOWN */
+function startCountdown(){
+    const target=new Date(`Jan 1, ${new Date().getFullYear()+1} 00:00:00`);
+    setInterval(()=>{
+        const d=target-new Date();
+        const h=Math.floor(d/3600000)%24;
+        const m=Math.floor(d/60000)%60;
+        const s=Math.floor(d/1000)%60;
+        countdown.textContent=`${h}h ${m}m ${s}s left`;
+    },1000);
+}
+
+/* FINAL */
+function showNewYear(){
+    matrix.style.display="none";
+    terminal.style.display="none";
+    newYear.style.display="flex";
+    startCountdown();
+    setInterval(launchFirework,400);
+    drawFireworks();
+}
+
+/* START */
+startButton.onclick=()=>{
+    startScreen.remove();
+    goFull();
+    startMatrix();
+    startFakeCursor();
+    startTerminal();
+};
+</script>
+
+</body>
+</html>
